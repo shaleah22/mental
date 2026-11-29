@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Percents Mental Math</title>
+<style>
+:root{
+  --fs:clamp(18px, calc(1.1vw + 2vh), 44px);
+  --ink:#1b1f24; --mut:#6b7480; --line:#c9d2de; --soft:#f3f6fa;
+  --acc:#2563eb; --accl:#dbe6fd;
+  --mk:#ef4d36; --mkl:#fde4df;
+  --ok:#15803d; --okl:#dcf3e3;
+  --hl:#ffe58a; --bad:#c62828;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:#fff;color:var(--ink);font-family:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,Verdana,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#drill{display:flex;min-height:100vh;flex-direction:column}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important;transition:none !important}
+  #viz.fresh .seg,#viz.fresh .vdiv{animation:fdin .8s ease 1.6s both !important}
+  #viz.fresh .vbrk{animation:fdin .6s ease 2.3s both !important}
+}
+
+/* ---------- top bar ---------- */
+.topbar{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2vw;padding:1.6vh 3vw;font-size:calc(var(--fs)*.68)}
+.topbar .ttl{font-weight:800;color:var(--mut)}
+.topbar .rt{justify-self:end;display:flex;align-items:center;gap:1.4vw;color:var(--mut);white-space:nowrap}
+.topbar .rt b{color:var(--ok);font-size:1.25em}
+.go{font-weight:800;padding:.3em 1.1em;border-radius:12px;border:2px solid var(--ok);background:#fff;color:var(--ok)}
+.go:hover{background:var(--okl)}
+
+/* ---------- drill ---------- */
+#dMain{flex:1;display:flex;justify-content:center;padding:0 5vw 1vh;font-size:var(--fs)}
+.card{width:100%;max-width:1150px}
+/* ---------- the bar: the whole number is 100%; the percent being found is the red piece on it ---------- */
+.viz{position:relative;margin:.4em 0 .1em;padding-top:2.2em;max-width:1000px}
+.vbrk{position:absolute;top:0;height:2.2em;transition:left .4s,width .4s}
+.vbrk::before{content:'';position:absolute;left:0;right:0;bottom:.15em;height:.55em;border:3px solid var(--ok);border-bottom:0;border-radius:.4em .4em 0 0}
+.vbrk > span{position:absolute;left:0;bottom:.8em;white-space:nowrap;font-weight:800;color:var(--ok);font-size:.78em}
+.vbrk span .q2{display:inline-block;min-width:1.2em;text-align:center;border-radius:.3em;background:var(--okl);padding:0 .25em}
+.ruler{position:relative;height:1.35em;margin-bottom:.25em}
+.ruler i{position:absolute;bottom:0;width:2px;margin-left:-1px;height:.35em;background:#9aa7b8}
+.ruler i.mj{height:.6em;background:#7b8796}
+.ruler b{position:absolute;bottom:1.6em;transform:translateX(-50%);font-size:.42em;color:var(--mut);font-weight:800}
+.vbar{position:relative;height:2.2em;border-radius:12px;background:var(--acc);box-shadow:0 6px 18px rgba(37,99,235,.18)}
+.vbar .whole{position:absolute;top:0;bottom:0;right:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:.8em;white-space:nowrap;line-height:1.15}
+.vbar .whole small{display:block;font-size:.55em;letter-spacing:.06em;opacity:.85}
+.wholeout{position:absolute;left:0;right:0;top:calc(100% + .35em);text-align:center;color:var(--acc);font-weight:800;font-size:.66em;white-space:nowrap}
+.seg{position:absolute;top:0;bottom:0;background:var(--mk);border:2px solid #fff;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;font-size:.74em;white-space:nowrap;animation:segin .35s ease-out both;overflow:visible}
+@keyframes segin{from{opacity:0;transform:scaleY(.6)}to{opacity:1;transform:none}}
+.seg.lt{background:#f6a395}
+.seg.now{box-shadow:0 0 0 4px rgba(239,77,54,.25),0 0 18px rgba(239,77,54,.55)}
+.seg .st{display:flex;flex-direction:column;align-items:center;line-height:1.1}
+.seg .st small{font-size:.62em;opacity:.9}
+.seg.thin .st{position:absolute;top:calc(100% + .45em);left:0;color:var(--mk)}
+.vdiv{position:absolute;top:-.3em;bottom:-.3em;width:0;border-left:3px dashed #fff;opacity:.9}
+.vnote{min-height:1.4em}
+/* a new problem: the whole bar (100%) shows first, then the red part fades in on top of it */
+@keyframes fdin{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
+#viz.fresh .vbar,#viz.fresh .ruler{animation:fdin .5s ease both}
+#viz.fresh .vbar .whole{animation:wholepulse2 .9s ease .5s both}
+@keyframes wholepulse2{0%,100%{transform:scale(1)}40%{transform:scale(1.15)}}
+/* 1.6 s of just the whole bar, then the red part grows out from the left edge, then the bracket */
+#viz.fresh .seg{transform-origin:left center;animation:grow .9s cubic-bezier(.2,.7,.3,1) 1.6s both}
+#viz.fresh .vdiv{animation:fdin .6s ease 1.6s both}
+#viz.fresh .vbrk{animation:fdin .6s ease 2.3s both}
+.story,.q{font-size:1.28em;line-height:1.22;max-width:31em}     /* the story and the question: the same big size */
+.story{font-weight:600;color:var(--ink);margin-bottom:.15em}
+.q{font-weight:800}
+.hp{color:var(--mk);font-weight:900}            /* the percent: red, like the piece on the bar */
+.hw{color:var(--acc);font-weight:900}           /* the whole: blue, like the bar */
+.story .hp,.story .hw{font-weight:800}
+#chant{display:none}
+.chant{margin:.5em 0 .1em;font-size:.62em;color:var(--mut);font-style:italic}
+#steps{display:flex;flex-direction:column;gap:.45em;margin-top:.4em}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:.45em;animation:rowin .35s ease-out}
+@keyframes rowin{from{opacity:0;transform:translateY(.3em)}to{opacity:1;transform:none}}
+.pre{display:flex;align-items:center;gap:.5em;margin:-.2em 0 -.25em 1.2em;font-size:.72em;color:var(--mut)}
+.pre .pill{font-weight:900;color:var(--mk);background:var(--mkl);border-radius:.5em;padding:.05em .5em;font-size:1.25em}
+.lab{font-weight:600}
+.box{display:inline-flex;align-items:baseline;font-weight:800;border-bottom:3px solid #9aa7b8;padding:0 .15em;min-width:4.2em}
+.box:focus-within{border-bottom-color:var(--acc);background:linear-gradient(transparent 62%, var(--hl) 62%)}
+.box input{font:inherit;font-weight:800;border:0;outline:0;width:5em;background:transparent;padding:0 .1em}
+.box.bad{border-bottom-color:var(--bad);animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-.18em)}50%{transform:translateX(.18em)}75%{transform:translateX(-.1em)}}
+.val{font-weight:800;color:var(--ok)}
+.val::after{content:' \2713';font-size:.75em}
+.clue{margin:.1em 0 0;font-size:.62em;background:#fff3bf;border:2px solid #e8b400;border-radius:10px;padding:.35em .8em;max-width:36em;line-height:1.4;animation:rowin .3s ease-out}
+.clue b{font-weight:800}
+
+/* the decimal hop: the number, the old decimal point faded, a little arc under each digit it jumps, the new point in red */
+.hop{display:inline-flex;align-items:baseline;margin-left:.8em;padding:.1em .55em .35em;border-radius:10px;background:var(--soft);font-weight:800;font-size:.9em;letter-spacing:.04em}
+.hop .dg{position:relative;display:inline-block}
+.hop .dg.pad{color:var(--mut)}
+.hop .dg.hp::after{content:'';position:absolute;left:8%;right:8%;bottom:-.3em;height:.3em;border:.11em solid var(--mk);border-top:0;border-radius:0 0 1em 1em;
+  animation:arcin .25s ease-out both;animation-delay:calc(var(--k) * .28s)}
+@keyframes arcin{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
+.hop .od{color:var(--ink);font-style:normal}
+.hop .nd{color:var(--mk);font-style:normal;font-weight:900;animation:arcin .25s ease-out both;animation-delay:var(--dd)}
+.hop .arrow{color:var(--mut);margin:0 .4em;font-weight:600}
+
+#done{margin-top:.7em;min-height:2.4em}
+.win{font-size:1.05em;font-weight:800;color:var(--ok);animation:rowin .4s ease-out}
+.next{margin-top:.5em;font-size:.6em;color:var(--mut)}
+.next kbd{font:inherit;font-weight:800;color:var(--ink);border:2px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:0 .35em}
+.hint{position:fixed;right:2vw;bottom:2vh;font-size:calc(var(--fs)*.55);color:var(--mut)}
+/* a picture of the thing in the problem, in the lower right corner */
+.pic{position:fixed;right:3vw;bottom:calc(2vh + 2.2em);z-index:1;pointer-events:none;width:calc(var(--fs)*5.2);height:calc(var(--fs)*5.2);
+  display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--soft);
+  font-size:calc(var(--fs)*3.2);line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.pic.pop{animation:picin .5s cubic-bezier(.2,.8,.3,1.3) both}
+@keyframes picin{from{opacity:0;transform:scale(.5) rotate(-12deg)}to{opacity:1;transform:none}}
+.pic:empty{display:none}
+.pic .svgpic{display:block;width:62%;height:62%}
+.pic .svgpic svg{display:block;width:100%;height:100%}
+@media (max-width:760px), (max-height:520px){ .pic{width:calc(var(--fs)*3.4);height:calc(var(--fs)*3.4);font-size:calc(var(--fs)*2.1)} }
+
+/* ---------- turn in: the student code goes to the Google Form (same form as the other drills) ---------- */
+.ti-modal{position:fixed;inset:0;z-index:150;background:rgba(15,23,42,.45);display:grid;place-items:center;padding:16px;font-size:16px}
+.ti-card{background:#fff;border:2px solid var(--ok);border-radius:16px;padding:22px 26px;width:100%;max-width:600px;max-height:94vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.ti-card h2{margin:0;font-size:30px;color:var(--ok)}
+.ti-sub{margin:0;font-size:17px}
+.ti-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+.ti-q{display:inline-flex;align-items:center;justify-content:center;height:32px;border-radius:8px;border:1.5px solid #cbd5e1;background:#fff;color:#94a3b8;font-weight:bold;font-size:14px}
+.ti-q.done{background:var(--okl);border-color:var(--ok);color:var(--ok)}
+.ti-legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mut)}
+.ti-legend>span{display:inline-flex;align-items:center;gap:6px}
+.ti-legend .ti-q{width:22px;height:22px;font-size:11px}
+#tiForm{display:flex;flex-direction:column;gap:8px}
+#tiForm label{font-weight:bold}
+.ti-warn{background:var(--okl);border-radius:10px;padding:8px 12px;font-size:15px}
+#tiCode{font:18px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;max-width:260px;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:10px}
+#tiCode:focus{outline:2px solid var(--ok);outline-offset:1px}
+.ti-btn{font-weight:700;font-size:17px;height:48px;padding:0 20px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink);align-self:flex-start}
+.ti-btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.ti-feedback{margin:0;font-size:17px}
+.ti-feedback:empty{display:none}
+.ti-feedback .ok{color:var(--ok);font-size:22px;font-weight:800}
+@media (max-width:640px){
+  .ti-grid{grid-template-columns:repeat(8,1fr)}
+}
+</style>
+</head>
+<body>
+
+<div id="drill">
+  <header class="topbar">
+    <div class="ttl">Percents Mental Math</div>
+    <div class="rt"><span id="dCount"></span><button class="go" id="turnBtn" type="button">Turn in</button></div>
+  </header>
+  <main id="dMain"><div class="card">
+    <div class="story" id="story"></div><div class="q" id="qtxt"></div>
+    <div class="viz" id="viz" aria-hidden="true"></div>
+    <div class="chant" id="chant"></div>
+    <div id="steps"></div>
+    <div id="done"></div>
+  </div></main>
+  <div class="pic" id="pic" aria-hidden="true"></div>
+  <div class="hint">No calculator: do it in your head</div>
+</div>
+
+<script>
+(function(){
+var $ = function(s){ return document.querySelector(s); };
+function ri(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+function r6(x){ return Math.round(x * 1e6) / 1e6; }
+function eq(a, b){ return Math.abs(a - b) < 1e-7; }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+/* ---------- numbers ---------- */
+function plain(x){ return r6(x).toFixed(4).replace(/\.?0+$/, ''); }                    // 35.624, 2.2, 3000
+function commas(s){ var p = s.split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); return p.join('.'); }
+function fmt(x){ return commas(plain(x)); }
+function money(x){ x = r6(x); return '$' + (Number.isInteger(x) ? commas(String(x)) : commas(x.toFixed(2))); }
+function show(x, m){ return m ? money(x) : fmt(x); }
+function parse(s){
+  s = String(s || '').replace(/[$,\s]/g, '');
+  if(!/^(\d+\.?\d*|\.\d+)$/.test(s)) return null;
+  return parseFloat(s);
+}
+
+/* ---------- the mix: which kinds of problems come up, and how often ---------- */
+// 20%-90% and 0.5%-9% come up most; 10%, 1%, 25%/50% and tips about 1 in 14 each
+var MIX = ['t10','tn0','tn0','tn0','tn0','tn0','q25','o1','n1','n1','n1','n1','n1','tip'];
+var CHANT = {
+  ten:'Move your decimal once to the left. That’s 10%. That’s 10%.',
+  one:'Move your decimal twice to the left. That’s 1%. That’s 1%.',
+  q25:'Divide by two, divide by two again. That is 25%, oh yes.',
+  half:'To find 50% of a number, divide by two.',
+  tn0:'Find 10%, then multiply by how many 10%s you need.',
+  n1:'Find 1%, then multiply by how many 1%s you need.',
+  pt5:'Find 1%, then divide by two: 0.5% is half of 1%.',
+  tip:'Find 10%. Cut it in half to get 5%. Add them together.'
+};
+
+/* ---------- problems ----------
+   Numbers are picked to be easy to do in your head: round numbers, small multipliers, halves that come out even.
+
+   p = {sec, pct, money, story, q, chant, steps, fin, finTxt}
+   step = {lab, ans, money, pre, note, hop:{n, places}, type:'hop'|'mul'|'div'|'add', ...} */
+function chance(x){ return Math.random() < x; }
+function aA(n){ var s = String(Math.floor(n)); return (s[0] === '8' || /^1[18](\d{3})?$/.test(s)) ? 'An ' : 'A '; }   // "an $80 ...", "an $11 ..."
+/* Real-life stories for each kind of problem. m:1 = a money story, m:0 = counting things (only used when the answer
+   comes out to a whole number). P is the percent, N the whole. say: what the answer means. */
+// no emoji for a hoodie, so it's drawn here
+var HOODIE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"> <path d="M17 17 C11 19 8 24 7 31 L5 52 C5 54 6 55 8 55 L13 55 C15 55 16 54 16 52 L18 33 Z" fill="#7c3aed"/> <path d="M47 17 C53 19 56 24 57 31 L59 52 C59 54 58 55 56 55 L51 55 C49 55 48 54 48 52 L46 33 Z" fill="#7c3aed"/> <rect x="5" y="51" width="11" height="4" rx="1.5" fill="#5b21b6"/> <rect x="48" y="51" width="11" height="4" rx="1.5" fill="#5b21b6"/> <path d="M17 17 C21 15 25 14 32 14 C39 14 43 15 47 17 L48 55 C48 57 47 58 45 58 L19 58 C17 58 16 57 16 55 Z" fill="#8b5cf6"/> <rect x="16" y="54" width="32" height="5" rx="2" fill="#6d28d9"/> <path d="M20 18 C20 8 25 4 32 4 C39 4 44 8 44 18 C40 22 24 22 20 18 Z" fill="#7c3aed"/> <path d="M24 17 C24 10 27 7 32 7 C37 7 40 10 40 17 C37 20 27 20 24 17 Z" fill="#3b0764"/> <path d="M28 20 L27 31" stroke="#f5f3ff" stroke-width="1.6" stroke-linecap="round"/> <path d="M36 20 L37 31" stroke="#f5f3ff" stroke-width="1.6" stroke-linecap="round"/> <circle cx="27" cy="32" r="1.4" fill="#f5f3ff"/><circle cx="37" cy="32" r="1.4" fill="#f5f3ff"/> <path d="M22 40 L42 40 L45 51 L19 51 Z" fill="#7c3aed"/> <path d="M22 40 L19 51 M42 40 L45 51" stroke="#6d28d9" stroke-width="1.2"/> </svg>';
+var STORIES = {
+  t10:[
+    {pic:'🎮', lo:20, hi:70, m:1, s:function(N){ return aA(N) + money(N) + ' video game is on sale for 10% off.'; }, q:'How much do you save?', say:'You save '},
+    {pic:'🌱', lo:20, hi:200, m:1, s:function(N){ return 'You earn ' + money(N) + ' mowing lawns and put 10% in savings.'; }, q:'How much goes into savings?', say:'Into savings: '},
+    {pic:'🎟️', lo:40, hi:300, m:1, s:function(N){ return aA(N) + money(N) + ' concert ticket has a 10% service fee.'; }, q:'How much is the fee?', say:'The fee is '},
+    {pic:'🛍️', m:1, s:function(N){ return 'A store gives you 10% back in rewards when you spend ' + money(N) + '.'; }, q:'How much do you get back?', say:'You get back '},
+    {pic:'🐶', m:1, s:function(N){ return 'Your class raised ' + money(N) + ' at a car wash and gives 10% to the animal shelter.'; }, q:'How much goes to the shelter?', say:'To the shelter: '},
+    {pic:'🎬', m:0, s:function(N){ return 'A playlist has ' + fmt(N) + ' songs, and 10% of them are from movies.'; }, q:'How many songs are from movies?', say:'Movie songs: '},
+    {pic:'🚶', lo:200, hi:1500, m:0, s:function(N){ return 'A middle school has ' + fmt(N) + ' students, and 10% of them walk to school.'; }, q:'How many students walk to school?', say:'Students who walk: '},
+    {pic:'👍', m:0, s:function(N){ return 'A video has ' + fmt(N) + ' views, and 10% of the viewers liked it.'; }, q:'How many likes does it have?', say:'Likes: '},
+    {pic:'🏀', m:0, s:function(N){ return 'A school gym has ' + fmt(N) + ' seats, and 10% are saved for the visiting team’s fans.'; }, q:'How many seats is that?', say:'Seats for visiting fans: '}],
+  tn0:[
+    {pic:HOODIE, lo:20, hi:80, m:1, s:function(N, P){ return aA(N) + money(N) + ' hoodie is on sale for ' + P + '% off.'; }, q:'How much do you save?', say:'You save '},
+    {pic:'🍼', lo:20, hi:200, m:1, s:function(N, P){ return 'You earn ' + money(N) + ' babysitting and save ' + P + '% of it.'; }, q:'How much do you save?', say:'You save '},
+    {pic:'👟', lo:40, hi:200, m:1, s:function(N, P){ return aA(N) + money(N) + ' pair of sneakers is ' + P + '% off.'; }, q:'How much do you save?', say:'You save '},
+    {pic:'🍿', m:1, s:function(N, P){ return 'You have ' + money(N) + ' in your piggy bank and spend ' + P + '% of it at the movies.'; }, q:'How much do you spend?', say:'You spend '},
+    {pic:'🎧', m:0, s:function(N, P){ return 'A playlist has ' + fmt(N) + ' songs, and ' + P + '% of them are pop songs.'; }, q:'How many pop songs are there?', say:'Pop songs: '},
+    {pic:'🥕', lo:50, hi:500, m:1, s:function(N, P){ return 'Your family spends ' + money(N) + ' on groceries, and ' + P + '% of it is fruits and vegetables.'; }, q:'How much is spent on fruits and vegetables?', say:'Fruits and vegetables: '},
+    {pic:'📖', lo:100, hi:600, m:0, s:function(N, P){ return 'Your book has ' + fmt(N) + ' pages, and you’ve read ' + P + '% of it.'; }, q:'How many pages have you read?', say:'Pages read: '},
+    {pic:'🏀', lo:20, hi:300, m:0, s:function(N, P){ return 'A basketball player took ' + fmt(N) + ' free throws this season and made ' + P + '% of them.'; }, q:'How many did she make?', say:'Free throws made: '},
+    {pic:'📱', lo:30, hi:500, m:0, s:function(N, P){ return 'Your phone holds ' + fmt(N) + ' GB, and it’s ' + P + '% full.'; }, q:'How many GB are used?', say:'GB used: '},
+    {pic:'🏊', lo:20, hi:500, m:0, s:function(N, P){ return 'There are ' + fmt(N) + ' kids at summer camp, and ' + P + '% of them signed up for swimming.'; }, q:'How many kids signed up?', say:'Kids swimming: '}],
+  q25:[
+    {pic:'👖', lo:20, hi:100, m:1, s:function(N, P){ return aA(N) + money(N) + ' pair of jeans is ' + P + '% off.'; }, q:'How much do you save?', say:'You save '},
+    {pic:'🎁', m:1, s:function(N, P){ return 'You saved ' + money(N) + ' and spend ' + P + '% of it on a gift for a friend.'; }, q:'How much does the gift cost?', say:'The gift costs '},
+    {pic:'📚', m:0, s:function(N, P){ return 'Your class library has ' + fmt(N) + ' books, and ' + P + '% of them are graphic novels.'; }, q:'How many graphic novels are there?', say:'Graphic novels: '},
+    {pic:'🎮', lo:20, hi:200, m:1, s:function(N, P){ return 'You got ' + money(N) + ' for your birthday and spent ' + P + '% of it on a game.'; }, q:'How much did the game cost?', say:'The game cost '},
+    {pic:'🚲', lo:100, hi:1200, m:1, s:function(N, P){ return aA(N) + money(N) + ' bike is on sale for ' + P + '% off.'; }, q:'How much do you save?', say:'You save '},
+    {pic:'⚽', lo:40, hi:500, m:0, s:function(N, P){ return 'There are ' + fmt(N) + ' seventh graders, and ' + P + '% of them play on a sports team.'; }, q:'How many students is that?', say:'Students on a team: '},
+    {pic:'🎭', lo:100, hi:2000, m:0, s:function(N, P){ return 'The school play has ' + fmt(N) + ' tickets, and ' + P + '% are sold already.'; }, q:'How many tickets are sold?', say:'Tickets sold: '},
+    {pic:'🍬', lo:12, hi:200, m:0, s:function(N, P){ return 'A bag has ' + fmt(N) + ' jelly beans, and ' + P + '% of them are red.'; }, q:'How many are red?', say:'Red jelly beans: '}],
+  o1:[
+    {pic:'🏦', lo:100, m:1, s:function(){ return 'Your savings account pays 1% interest a year.'; }, q:function(N){ return 'How much interest would ' + money(N) + ' earn in a year?'; }, say:'Interest: '},
+    {pic:'💬', m:0, s:function(N){ return 'A video got ' + fmt(N) + ' views, and 1% of the viewers left a comment.'; }, q:'How many comments did it get?', say:'Comments: '},
+    {pic:'💳', lo:10, hi:999, m:1, s:function(){ return 'Your card gives you 1% cash back.'; }, q:function(N){ return 'How much do you get back on ' + aA(N).toLowerCase() + money(N) + ' purchase?'; }, say:'Cash back: '},
+    {pic:'🏘️', lo:1000, m:0, s:function(N){ return 'A town of ' + fmt(N) + ' people grew by 1% this year.'; }, q:'How many new people is that?', say:'New people: '},
+    {pic:'👕', lo:1000, m:0, s:function(N){ return fmt(N) + ' fans came to the game, and 1% of them won a free T-shirt.'; }, q:'How many fans won a T-shirt?', say:'Fans who won: '}]
+};
+// give the problem a story when one fits the numbers; otherwise it stays "Find 30% of 22"
+function addStory(p, n){
+  var list = STORIES[p.sec]; if(!list) return;
+  var whole = Number.isInteger(r6(p.fin)) && Number.isInteger(r6(n));
+  var ok = list.filter(function(c){
+    return (p.money ? c.m === 1 : (c.m === 0 && whole)) && !(c.lo && n < c.lo) && !(c.hi && n > c.hi);   // prices that make sense for the thing
+  });
+  if(!ok.length) return;
+  var c = pick(ok), P = fmt(p.pct);
+  p.story = c.s(n, P); p.pic = c.pic; p.q = typeof c.q === 'function' ? c.q(n, P) : c.q; p.say = c.say;
+}
+// pictures for the things in the sales tax problems
+var PICS = {'jacket':'🧥', 'pair of headphones':'🎧', 'video game':'🎮', 'backpack':'🎒', 'bike':'🚲', 'pair of sneakers':'👟',
+  'video game console':'🕹️', 'skateboard':'🛹', 'TV':'📺', 'laptop':'💻', 'phone':'📱', 'couch':'🛋️'};
+function hopStep(pct, n, m){
+  var pl = pct === 10 ? 1 : 2;
+  return {type:'hop', lab:pct+'% of '+show(n, m)+' =', ans:n / Math.pow(10, pl), money:m, hop:{n:n, places:pl}};
+}
+function gen(sec){
+  sec = sec || pick(MIX);
+  var p = {sec:sec, story:''}, n, m, k;
+  if(sec === 't10'){
+    var kind = pick(['tens','tens','tens','two','two','money','money','dec']);
+    m = kind !== 'tens' || chance(.35);                        // a decimal answer is always money: $9.40
+    n = kind === 'tens' ? ri(2, 99) * 10                     // 350 -> 35
+      : kind === 'two'  ? ri(11, 99)                         // 32 -> 3.2
+      : kind === 'money' ? pick([ri(1, 9) * 10, ri(11, 99)]) // $40 -> $4, $32 -> $3.20
+      : pick([ri(11, 99) + ri(1, 9) / 10, ri(101, 999) + ri(1, 9) / 10]);   // 45.6 -> 4.56 (one decimal place)
+    n = r6(n);
+    p.pct = 10; p.money = m; p.chant = CHANT.ten;
+    p.q = 'Find 10% of ' + show(n, m);
+    p.steps = [hopStep(10, n, m)];
+    p.fin = n / 10;
+  }
+  else if(sec === 'tn0'){
+    m = chance(.4);
+    if(chance(.75)){ k = pick([2,3,4,6,7,8,9]); n = pick([2,3,4,5,6,7,8,9,10,2,3,4,5,6,8,20,30,40,50]) * 10; }   // 10% is a times-table number: 70% of 50 = 5 x 7
+    else { k = ri(2, 4); n = ri(11, 33); m = true; }              // the worksheet kind: 10% of $22 = $2.20, x 3 = $6.60
+    p.pct = k * 10; p.money = m; p.chant = CHANT.tn0;
+    p.q = 'Find ' + (k * 10) + '% of ' + show(n, m);
+    p.steps = [hopStep(10, n, m),
+      {type:'mul', k:k, pre:'× ' + k, note:(k * 10) + '% is ' + k + ' times as much as 10%', lab:(k * 10) + '% of ' + show(n, m) + ' =', ans:n * k / 10, money:m}];
+    p.fin = n * k / 10;
+  }
+  else if(sec === 'q25'){
+    m = chance(.35);
+    if(chance(.62)){
+      n = chance(.7) ? 4 * ri(3, 25) : pick([100, 200, 400, 600, 800, 1000, 1200, 2000]);   // 88 -> 44 -> 22
+      p.pct = 25; p.chant = CHANT.q25;
+      p.q = 'Find 25% of ' + show(n, m);
+      p.steps = [{type:'div', of:n, lab:show(n, m) + ' ÷ 2 =', ans:n / 2, money:m},
+        {type:'div', of:n / 2, pre:'÷ 2', note:'divide by two again', lab:show(n / 2, m) + ' ÷ 2 =', ans:n / 4, money:m}];
+      p.fin = n / 4;
+    } else {
+      n = chance(.7) ? 2 * ri(5, 50) : ri(1, 9) * 100;                                      // halves come out even
+      p.pct = 50; p.chant = CHANT.half;
+      p.q = 'Find 50% of ' + show(n, m);
+      p.steps = [{type:'div', of:n, lab:'50% of ' + show(n, m) + ' = ' + show(n, m) + ' ÷ 2 =', ans:n / 2, money:m}];
+      p.fin = n / 2;
+    }
+    p.money = m;
+  }
+  else if(sec === 'o1'){
+    var kd = pick(['hund','hund','thou','int','money']);
+    m = kd === 'money' || kd === 'int' || (kd === 'hund' && chance(.5));   // $375 -> $3.75 cash back
+    n = kd === 'hund' ? ri(2, 99) * 100          // 700 -> 7
+      : kd === 'thou' ? ri(1, 50) * 1000         // 3,000 -> 30
+      : kd === 'int'  ? ri(101, 999)             // 375 -> 3.75
+      : ri(10, 99);                              // $87 -> $0.87
+    p.pct = 1; p.money = m; p.chant = CHANT.one;
+    p.q = 'Find 1% of ' + show(n, m);
+    p.steps = [hopStep(1, n, m)];
+    p.fin = n / 100;
+  }
+  else if(sec === 'n1'){
+    m = true; p.money = true;
+    var t = pick(['sales','sales','prop','half']);
+    if(t === 'sales'){
+      k = pick([7, 7, 6, 2, 3, 4, 5, 8, 9]);
+      n = chance(.8) ? ri(1, 9) * 100 : pick([20, 30, 40, 50, 60]);    // 1% of $300 = $3, x 7 = $21
+      p.story = k === 7 ? 'You pay 7% sales tax on purchases made in Broward County.'
+              : k === 6 ? 'Florida’s state sales tax is 6%.'
+              : 'The sales tax in one city is ' + k + '%.';
+      var thing = n <= 60 ? pick(['jacket','pair of headphones','video game','backpack'])
+                : n <= 300 ? pick(['bike','pair of sneakers','video game console','skateboard'])
+                : pick(['TV','laptop','phone','couch']);
+      p.q = 'How much would the sales tax be on ' + aA(n).toLowerCase() + money(n) + ' ' + thing + '?';
+      p.pic = PICS[thing];
+    } else if(t === 'prop'){
+      k = 2;
+      n = ri(2, 12) * 50000;                                            // 1% of $300,000 = $3,000, x 2
+      p.story = 'The property tax rate in one ' + pick(['Texas','Illinois','New Jersey','Nebraska']) + ' county is 2%.';
+      p.q = 'How much would the property taxes be for a ' + money(n) + ' house?';
+      p.pic = '\u{1F3E0}';
+    }
+    if(t !== 'half'){
+      p.pct = k; p.chant = CHANT.n1;
+      p.steps = [hopStep(1, n, m),
+        {type:'mul', k:k, pre:'× ' + k, note:k + '% is ' + k + ' times as much as 1%', lab:k + '% of ' + money(n) + ' =', ans:n * k / 100, money:m}];
+      p.fin = n * k / 100;
+    } else {
+      n = ri(1, 8) * 100000;                                            // 1% of $200,000 = $2,000, half
+      p.story = 'The property tax rate in one ' + pick(['West Virginia','Colorado','South Carolina']) + ' county is roughly 0.5%.';
+      p.q = 'How much would the property taxes be for a ' + money(n) + ' house?';
+      p.pic = '\u{1F3E0}';
+      p.pct = .5; p.chant = CHANT.pt5;
+      p.steps = [hopStep(1, n, m),
+        {type:'div', of:n / 100, pre:'÷ 2', note:'0.5% is half of 1%', lab:'0.5% of ' + money(n) + ' =', ans:n / 200, money:m}];
+      p.fin = n / 200;
+    }
+  }
+  else if(sec === 'tip'){
+    m = true; p.money = true;
+    n = chance(.6) ? ri(1, 10) * 10 : ri(6, 24) * 2;      // $40 -> $4 + $2 = $6; $22 -> $2.20 + $1.10 = $3.30
+    var tp = pick([['Your dinner bill is ','🍽️'], ['Lunch for your family costs ','🥪'], ['A haircut costs ','💇'], ['The pizza delivery comes to ','🍕'],
+                   ['A taxi ride costs ','🚕'], ['Breakfast at a diner costs ','🥞'], ['Getting your nails done costs ','💅'], ['A food delivery order comes to ','🛵']]);
+    p.story = tp[0] + money(n) + '.'; p.pic = tp[1];
+    p.q = 'How much is a 15% tip?';
+    p.pct = 15; p.chant = CHANT.tip;
+    p.steps = [hopStep(10, n, m),
+      {type:'div', of:n / 10, pre:'÷ 2', note:'5% is half of 10%', lab:'5% of ' + money(n) + ' =', ans:n / 20, money:m},
+      {type:'add', a:n / 10, b:n / 20, pre:'+', note:'15% = 10% + 5%', lab:'15% of ' + money(n) + ' =', ans:3 * n / 20, money:m}];
+    p.fin = 3 * n / 20;
+  }
+  p.fin = r6(p.fin);
+  p.whole = p.steps[0].hop ? p.steps[0].hop.n : p.steps[0].of;
+  addStory(p, p.whole);
+  p.finTxt = (p.say ? p.say : sec === 'n1' ? 'The tax is ' : sec === 'tip' ? 'The tip is ' : p.q.replace(/^Find /, '') + ' is ') + show(p.fin, p.money);
+  return p;
+}
+
+/* ---------- clues for a wrong answer: name the mistake, point at the move ---------- */
+function clueFor(p, s, v){
+  var m = s.money;
+  if(s.type === 'hop'){
+    var n = s.hop.n, pl = s.hop.places;
+    if(eq(v, n * Math.pow(10, pl)) || eq(v, n * 10)) return 'Move the decimal to the <b>left</b>, not the right. The answer gets smaller.';
+    if(pl === 1 && eq(v, n / 100)) return 'You moved it two places. For <b>10%</b>, move the decimal just <b>once</b>.';
+    if(pl === 2 && eq(v, n / 10)) return 'That’s 10%. For <b>1%</b>, move the decimal <b>twice</b>.';
+    if(eq(v, n)) return 'Now move the decimal ' + (pl === 1 ? 'once' : 'twice') + ' to the left.';
+    return 'Move the decimal ' + (pl === 1 ? '<b>one place</b>' : '<b>two places</b>') + ' to the left.';
+  }
+  if(s.type === 'mul'){
+    var b = s.ans / s.k;
+    if(eq(v, b)) return 'Now multiply by ' + s.k + '.';
+    if(eq(v, b + s.k)) return 'Multiply, don’t add.';
+    return s.note + '. Multiply ' + show(b, m) + ' by ' + s.k + '.';
+  }
+  if(s.type === 'div'){
+    if(eq(v, s.of * 2)) return 'Divide, don’t multiply. The answer gets smaller.';
+    if(eq(v, s.of)) return 'Now divide by 2.';
+    return 'Split ' + show(s.of, m) + ' into 2 equal parts.';
+  }
+  if(s.type === 'add'){
+    if(eq(v, s.a) || eq(v, s.b)) return 'Add the two together: 10% + 5%.';
+    return 'Add 10% and 5%: ' + show(s.a, m) + ' + ' + show(s.b, m) + '.';
+  }
+  return '';
+}
+
+/* ---------- the bar ----------
+   The whole number is the blue bar (100%), with a ruler over it. The piece being found is red; pieces already found
+   show their value. The green bracket over the top is what the problem asks for. */
+function vizHTML(p, C){
+  var st = p.steps, m = p.money;
+  var got = function(i){ return C.done || i < C.i; };
+  var val = function(i){ return got(i) ? show(st[i].ans, m) : '?'; };
+  var segs = [], divs = [], brk = null, sec = p.sec, i = C.done ? st.length : C.i;
+  var seg = function(a, b, top, txt, cls){ segs.push({a:a, b:b, top:top, txt:txt, cls:cls || ''}); };
+  if(sec === 't10'){
+    seg(0, 10, '10%', val(0), i === 0 ? 'now' : '');
+    brk = [0, 10, '10% = ', val(0)];
+  } else if(sec === 'tn0'){
+    var k = st[1].k;
+    seg(0, 10, '10%', val(0), i === 0 ? 'now' : '');
+    if(i >= 1) for(var j = 1; j < k; j++) seg(j * 10, j * 10 + 10, '10%', val(0), 'lt' + (i === 1 ? ' now' : ''));   // the same 10% again, k times
+    brk = i >= 1 ? [0, k * 10, (k * 10) + '% = ', val(1)] : [0, 10, '10% = ', val(0)];
+  } else if(sec === 'q25' && p.pct === 25){
+    divs = i >= 1 ? [25, 50, 75] : [50];
+    if(i === 0) seg(0, 50, 'half', val(0), 'now');
+    else { seg(0, 50, '', '', 'lt'); seg(0, 25, '25%', val(1), i === 1 ? 'now' : ''); }
+    brk = i >= 1 ? [0, 25, '25% = ', val(1)] : [0, 50, '50% = ', val(0)];
+  } else if(sec === 'q25'){
+    divs = [50]; seg(0, 50, '50%', val(0), i === 0 ? 'now' : '');
+    brk = [0, 50, '50% = ', val(0)];
+  } else if(sec === 'o1'){
+    seg(0, 1, '1%', val(0), i === 0 ? 'now' : '');
+    brk = [0, 1, '1% = ', val(0)];
+  } else if(sec === 'n1' && p.pct === .5){
+    if(i === 0) seg(0, 1, '1%', val(0), 'now');
+    else { seg(0, 1, '', '', 'lt'); seg(0, .5, '0.5%', val(1), i === 1 ? 'now' : ''); }
+    brk = i >= 1 ? [0, .5, '0.5% = ', val(1)] : [0, 1, '1% = ', val(0)];
+  } else if(sec === 'n1'){
+    var kk = st[1].k;
+    seg(0, 1, '1%', val(0), i === 0 ? 'now' : '');
+    if(i >= 1) for(var q = 1; q < kk; q++) seg(q, q + 1, '', '', 'lt' + (i === 1 ? ' now' : ''));
+    brk = i >= 1 ? [0, kk, kk + '% = ', val(1)] : [0, 1, '1% = ', val(0)];
+  } else if(sec === 'tip'){
+    seg(0, 10, '10%', val(0), i === 0 ? 'now' : '');
+    if(i >= 1) seg(10, 15, '5%', val(1), i === 1 ? 'now' : '');
+    brk = i >= 2 ? [0, 15, '15% = ', val(2)] : i >= 1 ? [10, 15, '5% = ', val(1)] : [0, 10, '10% = ', val(0)];
+  }
+  // ruler: 10% labels (quarters for 25% problems), small ticks every 1% when 1% matters, every 5% for tips
+  var quarters = sec === 'q25' && p.pct === 25;
+  var minor = (sec === 'o1' || sec === 'n1') ? 1 : sec === 'tip' ? 5 : 0;
+  var r = '<div class="ruler">';
+  for(var t = 0; t <= 100; t += (minor || 5)){
+    var lab = quarters ? t % 25 === 0 : t % 10 === 0, mj = t % 10 === 0 || (quarters && t % 25 === 0);
+    if(!minor && !mj && !lab) continue;
+    r += '<i' + (mj || lab ? ' class="mj"' : '') + ' style="left:' + t + '%"></i>' + (lab ? '<b style="left:' + t + '%">' + t + '%</b>' : '');
+  }
+  r += '</div>';
+  var maxB = Math.max.apply(null, segs.map(function(x){ return x.b; }));
+  // how far the red will reach by the end of this problem: the label sits in the middle of what stays blue, so it never moves
+  var reach = {t10:10, tn0:sec === 'tn0' ? st[st.length - 1].k * 10 : 0, q25:50, o1:1, tip:15}[sec];
+  if(sec === 'n1') reach = p.pct === .5 ? 1 : st[1].k;
+  reach = Math.max(reach || 0, maxB);
+  var wholeTxt = show(p.whole, m), inside = 100 - reach >= 30;
+  var h = (brk ? '<div class="vbrk" style="left:' + brk[0] + '%;width:' + (brk[1] - brk[0]) + '%"><span>' + brk[2] + '<span class="q2">' + brk[3] + '</span></span></div>' : '') + r +
+    '<div class="vbar">' + (inside ? '<div class="whole" style="left:' + reach + '%">' + wholeTxt + '<small>THE WHOLE · 100%</small></div>' : '');
+  segs.forEach(function(x){
+    var thin = x.b - x.a < 7 && (x.txt || x.top);
+    h += '<div class="seg ' + x.cls + (thin ? ' thin' : '') + '" style="left:' + x.a + '%;width:' + (x.b - x.a) + '%">' +
+      (x.txt || x.top ? '<span class="st">' + (x.txt ? '<span>' + x.txt + '</span>' : '') + (x.top ? '<small>' + x.top + '</small>' : '') + '</span>' : '') + '</div>';
+  });
+  divs.forEach(function(d){ h += '<div class="vdiv" style="left:' + d + '%"></div>'; });
+  h += (inside ? '' : '<div class="wholeout">The whole: ' + wholeTxt + ' = 100%</div>') + '</div><div class="vnote"></div>';
+  return h;
+}
+
+/* ---------- the decimal hop, like the worksheet: 32. with a little arc under each digit the point jumps over,
+   then the new number with the point in its new spot (in red): 32. -> 3.2 ---------- */
+function hopHTML(n, places, isMoney){
+  var st = plain(n), ip = st.split('.')[0], fp = st.split('.')[1] || '';
+  var h = '<span class="hop" aria-label="Move the decimal point ' + places + ' place' + (places > 1 ? 's' : '') + ' to the left">';
+  for(var i = 0; i < ip.length; i++){
+    var k = ip.length - 1 - i;                               // how far left of the point this digit is
+    h += '<b class="dg' + (k < places ? ' hp' : '') + '" style="--k:' + k + '">' + ip[i] + '</b>';
+  }
+  h += '<i class="od">.</i>' + (fp ? '<b class="dg">' + fp + '</b>' : '');
+  // the result: same digits, point moved left (zeros in front if it runs out of digits)
+  var dg = ip + fp, nw = ip.length - places, pad = nw < 1 ? 1 - nw : 0;
+  dg = new Array(pad + 1).join('0') + dg; nw += pad;
+  var tail = isMoney ? Math.max(0, 2 - (dg.length - nw)) : 0;   // money: add zeros so it has cents ($3.2 -> $3.20)
+  dg += new Array(tail + 1).join('0');
+  h += '<span class="arrow">→</span>' + (isMoney ? '<b class="dg">$</b>' : '');
+  for(var j = 0; j < dg.length; j++){
+    if(j === nw) h += '<i class="nd" style="--dd:' + (places * .28) + 's">.</i>';
+    h += '<b class="dg' + (j < pad || j >= dg.length - tail ? ' pad' : '') + '">' + dg[j] + '</b>';
+  }
+  return h + '</span>';
+}
+
+/* colour the numbers in the question to match the picture: the percent red, the whole blue */
+function hiNums(text, p){
+  var h = esc(text); if(!text) return h;
+  return wrapNum(wrapNum(h, fmt(p.pct) + '%', 'hp'), show(p.whole, p.money), 'hw');
+}
+// wrap each whole-number match of t (not part of a bigger number: "$30" but not inside "$300")
+function wrapNum(h, t, cls){
+  var out = '', i = 0, j;
+  while((j = h.indexOf(t, i)) >= 0){
+    var before = h.charAt(j - 1), after = h.charAt(j + t.length), after2 = h.charAt(j + t.length + 1);
+    var ok = !/[\d.$]/.test(before) && !/\d/.test(after) && !(/[.,]/.test(after) && /\d/.test(after2));
+    out += h.slice(i, j) + (ok ? '<span class="' + cls + '">' + t + '</span>' : t);
+    i = j + t.length;
+  }
+  return out + h.slice(i);
+}
+
+/* ---------- state ----------
+   the number solved survives a reload of the page (but not closing the tab) */
+var GOAL = 40;
+var SOLVED_KEY = 'percent-drill-solved';
+var SEEN_KEY = 'percent-drill-seen';
+var state = {solved:0, cur:null, seen:{}};
+try{ state.solved = parseInt(sessionStorage.getItem(SOLVED_KEY), 10) || 0; }catch(e){}
+try{ state.seen = JSON.parse(sessionStorage.getItem(SEEN_KEY) || '{}') || {}; }catch(e){}
+function saveSolved(){ try{ sessionStorage.setItem(SOLVED_KEY, String(state.solved)); }catch(e){} }
+
+/* ---------- practice ----------
+   No repeats: the same percent of the same number never comes up twice. For 25% and 50%, a number used once
+   is used up for both (no 25% of 88 and later 50% of 88). And never the same kind of problem twice in a row. */
+function seenKey(p){ return p.sec === 'q25' ? 'q25|' + p.whole : p.pct + '|' + p.whole; }
+function newProblem(){
+  var last = state.cur && state.cur.p, p;
+  for(var t = 0; t < 200; t++){
+    var sec; do { sec = pick(MIX); } while(last && sec === last.sec);
+    p = gen(sec);
+    if(!state.seen[seenKey(p)]) break;
+  }
+  state.seen[seenKey(p)] = 1;
+  try{ sessionStorage.setItem(SEEN_KEY, JSON.stringify(state.seen)); }catch(e){}
+  state.cur = {p:p, i:0, tries:0, clue:'', bad:false, done:false, fresh:true};
+}
+function renderCount(){
+  $('#dCount').innerHTML = 'Solved <b>' + state.solved + '</b> / ' + GOAL;
+}
+function renderDrill(){
+  var C = state.cur, p = C.p;
+  renderCount();
+  $('#viz').innerHTML = vizHTML(p, C);
+  $('#viz').classList.toggle('fresh', !!C.fresh); C.fresh = false;     // only the first look at a new problem
+  $('#story').innerHTML = hiNums(p.story || '', p);
+  $('#story').style.display = p.story ? '' : 'none';
+  $('#qtxt').innerHTML = hiNums(p.q, p);
+  $('#chant').textContent = p.chant;
+  var pic = $('#pic');
+  if(pic.dataset.p !== (p.pic || '')){
+    pic.dataset.p = p.pic || '';
+    if(/^<svg/.test(p.pic || '')) pic.innerHTML = '<span class="svgpic">' + p.pic + '</span>'; else pic.textContent = p.pic || '';
+    pic.classList.remove('pop'); void pic.offsetWidth; pic.classList.add('pop');
+  }
+  var h = '';
+  for(var i = 0; i <= Math.min(C.i, p.steps.length - 1); i++){
+    var s = p.steps[i], now = i === C.i && !C.done;
+    if(s.pre) h += '<div class="pre"><span class="pill">' + s.pre + '</span><span>' + esc(s.note) + '</span></div>';
+    h += '<div class="row" data-i="' + i + '"><span class="lab">' + esc(s.lab) + '</span>';
+    if(!now){
+      h += '<span class="val">' + show(s.ans, s.money) + '</span>';
+      if(s.hop) h += hopHTML(s.hop.n, s.hop.places, s.money);
+    } else {
+      h += '<span class="box' + (C.bad ? ' bad' : '') + '">' + (s.money ? '$' : '') + '<input id="ans" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Answer" value="' + esc(C.typed || '') + '"></span>';
+    }
+    h += '</div>';
+    if(now && C.clue) h += '<div class="clue">' + C.clue + '</div>';
+  }
+  $('#steps').innerHTML = h;
+  $('#done').innerHTML = !C.done ? '' : '<div class="win">' + esc(p.finTxt) + ' ✓</div>' +
+    '<div class="next">Next one coming up… (or press <kbd>Enter</kbd>)</div>';
+  C.bad = false;
+}
+// money is typed the way it's written: 2.20, not 2.2 (whole dollars can be 5 or 5.00)
+function moneyForm(raw, ans){
+  var t = String(raw).replace(/[$,\s]/g, '');
+  return Number.isInteger(r6(ans)) ? (!/\./.test(t) || /\.\d\d$/.test(t)) : /\.\d\d$/.test(t);
+}
+function focusNow(){ if(TI.open) return; var a = $('#ans'); if(a) a.focus(); }
+function goNext(){ clearTimeout(nextT); newProblem(); renderDrill(); focusNow(); }
+function answer(raw){
+  var C = state.cur, p = C.p, s = p.steps[C.i];
+  if(C.done) return;
+  var v = parse(raw);
+  if(v === null){ C.typed = raw; C.clue = raw ? 'Type a number' + (s.money ? ' (like 3.20)' : '') + '.' : ''; C.bad = !!raw; renderDrill(); focusNow(); return; }
+  var ok = eq(v, s.ans);
+  if(ok && s.money && !moneyForm(raw, s.ans)){
+    C.typed = raw; C.bad = true;
+    C.clue = 'Right amount! Now write it as money, with two decimal places: <b>' + money(s.ans).replace(/^\$/, '') + '</b>';
+    renderDrill(); focusNow(); return;
+  }
+  if(ok){
+    C.i++; C.tries = 0; C.clue = ''; C.typed = '';
+    if(C.i >= p.steps.length){
+      C.done = true; state.solved++; saveSolved();
+      clearTimeout(nextT);
+      nextT = setTimeout(function(){ if(state.cur === C && !TI.open) goNext(); }, 2200);
+      if(state.solved === GOAL && !TI.auto){ TI.auto = true; setTimeout(openTurnIn, 1400); }   // reached 40: offer to turn in
+    }
+    renderDrill(); focusNow(); return;
+  }
+  C.tries++; C.bad = true; C.typed = raw;
+  C.clue = clueFor(p, s, v) + (C.tries === 1 && p.chant ? '<br><i>' + esc(p.chant) + '</i>' : '');
+  if(C.tries >= 2){
+    C.clue += ' It’s <b>' + show(s.ans, s.money) + '</b>.';
+    if(s.hop) C.clue += ' ' + hopHTML(s.hop.n, s.hop.places, s.money);
+  }
+  renderDrill(); focusNow();
+  var a = $('#ans'); if(a) a.select();
+}
+// a right answer goes through by itself as soon as it's typed: no Enter needed
+var autoT = 0, nextT = 0;
+$('#steps').addEventListener('input', function(e){
+  if(e.target.id !== 'ans') return;
+  var C = state.cur, s = C.p.steps[C.i], v = parse(e.target.value);
+  C.typed = e.target.value;
+  clearTimeout(autoT);
+  if(v !== null && eq(v, s.ans) && (!s.money || moneyForm(e.target.value, s.ans))){ var typed = e.target.value; autoT = setTimeout(function(){ if(state.cur === C && !C.done) answer(typed); }, 180); }
+});
+$('#done').addEventListener('click', function(){ if(state.cur.done) goNext(); });
+
+/* ---------- turning it in (Google Form) ----------
+   The same Google Form as the other drills: student code, number solved, drill name.
+   Students can turn in early, any time, as many times as they want; each time sends what's solved so far. */
+var FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLScLjdoG75r1XORoNx4v6u-1TEzXcuQoJqQIvbbEmD_QlFFzmA/formResponse';
+var DRILL_NAME = 'Percents Mental Math';
+var CODE_KEY = 'percent-student-code';
+var TI = {code:'', sent:null, pending:null, sending:false, note:'', open:false, auto:false};
+try{ TI.code = localStorage.getItem(CODE_KEY) || ''; }catch(e){}
+function saveCode(){ try{ localStorage.setItem(CODE_KEY, TI.code); }catch(e){} }
+function openTurnIn(){ if(TI.open) return; TI.open = true; TI.note = ''; $('#turnBtn').textContent = 'Back to the problems'; renderTurnIn(); }
+function closeTurnIn(){
+  TI.open = false; var m = $('#tiModal'); if(m) m.remove(); $('#turnBtn').textContent = 'Turn in';
+  if(state.cur.done){ clearTimeout(nextT); nextT = setTimeout(goNext, 800); }
+  focusNow();
+}
+function renderTurnIn(){
+  var m = $('#tiModal');
+  if(!m){ m = document.createElement('div'); m.id = 'tiModal'; m.className = 'ti-modal'; document.body.appendChild(m); }
+  var n = state.solved, text = DRILL_NAME + ': ' + n, more = TI.sent !== null && TI.sent !== text, showForm = TI.sent === null || more;
+  var chips = '';
+  for(var i = 0; i < GOAL; i++) chips += '<span class="ti-q' + (i < n ? ' done' : '') + '">' + (i + 1) + '</span>';
+  var sub = 'You’ve solved <b>' + n + '</b> of ' + GOAL + ' problems.' +
+    (n < GOAL ? ' Keep going until every box is green.' : n > GOAL ? ' Nice work going past ' + GOAL + '!' : ' Nice work!');
+  m.innerHTML = '<section class="ti-card" role="dialog" aria-modal="true" aria-labelledby="ti-title">' +
+    '<h2 id="ti-title">Turn in</h2>' +
+    '<p class="ti-sub">' + sub + '</p>' +
+    '<div class="ti-grid">' + chips + '</div>' +
+    '<div class="ti-legend"><span><span class="ti-q done">&#10003;</span>solved</span><span><span class="ti-q"></span>not yet</span></div>' +
+    '<iframe name="ti_frame" id="ti_frame" title="Sending" style="display:none"></iframe>' +
+    '<form id="tiForm" action="' + FORM_URL + '" method="POST" target="ti_frame"' + (showForm ? '' : ' hidden') + '>' +
+      '<div class="ti-warn">Type your <b>student code</b> carefully. Double-check it before you submit.</div>' +
+      '<label for="tiCode">Student code</label>' +
+      '<input type="text" id="tiCode" placeholder="Your code" autocomplete="off" autocapitalize="characters" spellcheck="false" required value="' + esc(TI.code) + '">' +
+      '<input type="hidden" id="tiFCode" name="entry.1999309314" value="">' +
+      '<input type="hidden" id="tiFScore" name="entry.1276394101" value="">' +
+      '<input type="hidden" id="tiFDrill" name="entry.582215829" value="">' +
+      '<button type="submit" class="ti-btn primary" id="tiSubmit">' + (more ? 'Send updated results' : 'Submit results') + '</button>' +
+    '</form>' +
+    '<p class="ti-feedback" id="tiFeedback">' + (TI.note || (more ? 'You turned in before. Send again to update your results.' : '')) + '</p>' +
+    '<div><button type="button" class="ti-btn" id="tiBack">Back to the problems</button></div>' +
+  '</section>';
+  $('#tiCode').addEventListener('input', function(e){ var el = e.target, v = el.value.replace(/\s+/g, ''); if(v !== el.value) el.value = v; TI.code = v; saveCode(); });
+  $('#ti_frame').addEventListener('load', function(){
+    if(!TI.sending) return;
+    TI.sending = false; TI.sent = TI.pending;
+    TI.note = '<span class="ok">Submitted. Your teacher has your results.</span>';
+    renderTurnIn();
+  });
+  $('#tiForm').addEventListener('submit', function(){
+    var code = $('#tiCode').value.trim().toUpperCase();
+    $('#tiFCode').value = code; $('#tiFScore').value = String(state.solved); $('#tiFDrill').value = DRILL_NAME;
+    TI.code = code; saveCode(); TI.pending = DRILL_NAME + ': ' + state.solved; TI.sending = true;
+    $('#tiFeedback').textContent = 'Sending…';
+  });
+  $('#tiBack').onclick = closeTurnIn;
+  m.onclick = function(e){ if(e.target === m) closeTurnIn(); };
+  if(showForm) setTimeout(function(){ var el = TI.code ? $('#tiSubmit') : $('#tiCode'); if(el) el.focus(); }, 50);
+}
+$('#turnBtn').addEventListener('click', function(){ if(TI.open) closeTurnIn(); else openTurnIn(); });
+
+/* ---------- keys ---------- */
+document.addEventListener('keydown', function(e){
+  if(TI.open){ if(e.key === 'Escape') closeTurnIn(); return; }
+  if(e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.target.closest && e.target.closest('button')) return;      // Enter on a button clicks that button
+  var C = state.cur; if(!C) return;
+  if(e.key === 'Enter'){
+    e.preventDefault();
+    if(C.done){ goNext(); return; }
+    var a = $('#ans'); answer(a ? a.value : '');
+  }
+});
+
+newProblem(); renderDrill(); focusNow();
+})();
+</script>
+</body>
+</html>
